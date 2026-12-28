@@ -7,7 +7,7 @@ var diameter := 1.0
 
 func _ready() -> void:
     var verify := "--verify" in OS.get_cmdline_user_args()
-    var filename := "res://assets/current.glb"
+    var filename := "res://assets/prop.tscn"
     if not ResourceLoader.exists(filename):
         push_error("Run python3 -m axiom demo --preview from the repository root.")
         get_tree().quit(1)
@@ -31,6 +31,19 @@ func _ready() -> void:
     if count == 0 or abs(bounds.size.y - float(manifest.profile.height_m)) > tol \
             or abs(bounds.position.y) > tol or abs(center.x) > tol or abs(center.z) > tol:
         push_error("Unexpected model bounds: " + str(bounds))
+        get_tree().quit(1)
+        return
+    var collider = model.get_node_or_null("CollisionShape3D")
+    if manifest.profile.collision == "box":
+        if not model is StaticBody3D or not collider is CollisionShape3D \
+                or not collider.shape is BoxShape3D or collider.disabled \
+                or collider.shape.size.distance_to(bounds.size) > tol \
+                or collider.position.distance_to(center) > tol:
+            push_error("Collider does not match visual bounds")
+            get_tree().quit(1)
+            return
+    elif collider != null:
+        push_error("Unexpected collider")
         get_tree().quit(1)
         return
     if verify:
